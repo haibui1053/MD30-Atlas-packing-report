@@ -1,0 +1,584 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#14212b">
+<title>MD30 Packaging Report Builder</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/gh/gitbrent/pptxgenjs@3.12.0/dist/pptxgen.bundle.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<style>
+:root{
+  --ink:#14212b; --ink2:#46535e; --floor:#e8eaec; --card:#ffffff; --line:#cfd4d9;
+  --tape:#e8590c; --tape-d:#c2410c; --ok:#15803d; --bad:#b91c1c; --warn:#fef3c7;
+  --head:"Barlow Condensed","Arial Narrow",Arial,sans-serif; --body:"Barlow",system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--floor);color:var(--ink);font-family:var(--body);font-size:16px;line-height:1.4}
+body{padding-bottom:calc(76px + env(safe-area-inset-bottom))}
+header{position:sticky;top:0;z-index:20;background:var(--ink);color:#fff;padding:calc(10px + env(safe-area-inset-top)) 14px 10px;display:flex;align-items:center;justify-content:space-between;gap:10px}
+header h1{font:700 21px/1.1 var(--head);margin:0;letter-spacing:.2px}
+header small{display:block;font-size:12px;color:#aeb9c2;font-weight:500}
+#saved{font-size:12px;color:#aeb9c2;white-space:nowrap}
+#saved.dirty{color:#fdba74}
+main{max-width:760px;margin:0 auto;padding:12px 12px 24px}
+section.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px;margin-bottom:12px}
+h2{font:700 22px/1.15 var(--head);margin:0 0 10px}
+h3{font:700 18px/1.2 var(--head);margin:0 0 6px}
+label{display:block;font-size:13px;font-weight:600;color:var(--ink2);margin:10px 0 4px}
+input[type=text],input[type=number],input[type=date],textarea,select{width:100%;font:inherit;font-size:16px;padding:10px 11px;border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--ink)}
+textarea{min-height:70px;resize:vertical}
+input:focus,textarea:focus,select:focus,button:focus-visible{outline:3px solid #fdba7480;outline-offset:1px;border-color:var(--tape)}
+.row{display:flex;gap:8px}.row>*{flex:1;min-width:0}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:0 10px}
+nav.tabs{position:fixed;left:0;right:0;bottom:0;z-index:30;background:var(--ink);display:grid;grid-template-columns:repeat(5,1fr);padding-bottom:env(safe-area-inset-bottom)}
+nav.tabs button{background:none;border:0;color:#aeb9c2;font:600 13px var(--body);padding:11px 2px 10px;border-top:3px solid transparent}
+nav.tabs button.on{color:#fff;border-top-color:var(--tape)}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 10px;margin:0 -2px;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex:0 0 auto;min-width:86px;text-align:left;background:#fff;border:1px solid var(--line);border-radius:8px;padding:8px 10px 11px;font:600 14px var(--body);color:var(--ink);position:relative;overflow:hidden}
+.chip b{display:block;font:700 15px var(--head)}
+.chip span{font-size:12px;color:var(--ink2);font-weight:500}
+.chip i{position:absolute;left:0;bottom:0;height:4px;background:var(--ok)}
+.chip.on{border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink);background:#f7f8f9}
+.spec{width:100%;border-collapse:collapse;font-size:14px;margin:6px 0 4px}
+.spec td{padding:5px 6px;border-bottom:1px solid #e5e8eb;vertical-align:middle}
+.spec td:first-child{color:var(--ink2);width:34%;font-weight:600}
+.spec input{padding:6px 8px;font-size:15px}
+.req{background:var(--warn);border-left:5px solid var(--tape);padding:9px 11px;border-radius:4px;font-size:14px;margin:10px 0}
+.photos{display:grid;grid-template-columns:1fr 1fr;gap:12px 10px;margin-top:8px}
+.ph .cap{margin-top:5px}
+.ph .cap input{font-size:14px;padding:7px 8px}
+.slot{position:relative;aspect-ratio:4/3;border:2px dashed #9aa5ae;border-radius:8px;background:#f3f4f6;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;color:var(--ink2);font-size:13px;font-weight:600;cursor:pointer;overflow:hidden;text-align:center;padding:4px}
+.slot .plus{font:700 30px/1 var(--head);color:var(--tape)}
+.slot.has{border:2px solid var(--ink);background:#000;padding:0}
+.slot img{width:100%;height:100%;object-fit:cover;display:block}
+.slot .x{position:absolute;top:5px;right:5px;width:34px;height:34px;border-radius:50%;border:0;background:#000000b3;color:#fff;font-size:20px;line-height:1}
+.slot .tag{position:absolute;left:5px;top:5px;background:#14212bd9;color:#fff;font-size:11px;padding:2px 7px;border-radius:4px;font-weight:600}
+.nav2{display:flex;gap:8px;margin-top:14px}
+button.btn{flex:1;font:700 16px var(--body);padding:13px 12px;border-radius:8px;border:1px solid var(--ink);background:#fff;color:var(--ink)}
+button.pri{background:var(--tape);border-color:var(--tape-d);color:#fff}
+button.dark{background:var(--ink);color:#fff}
+button.sm{flex:0 0 auto;padding:8px 12px;font-size:14px}
+button.danger{color:var(--bad);border-color:var(--bad)}
+.badge{display:inline-block;font-size:12px;font-weight:700;padding:2px 8px;border-radius:99px;background:#e5e8eb;color:var(--ink2)}
+.badge.ok{background:#dcfce7;color:var(--ok)}.badge.bad{background:#fee2e2;color:var(--bad)}.badge.warn{background:#ffedd5;color:var(--tape-d)}
+.hint{font-size:13px;color:var(--ink2)}
+.delta{font-size:13px;margin-top:6px}
+.bar{height:10px;background:#e5e8eb;border-radius:6px;overflow:hidden;margin:6px 0 12px}
+.bar i{display:block;height:100%;background:var(--ok)}
+.sticky-sp{height:6px}
+#busy{position:fixed;inset:0;background:#14212bcc;color:#fff;display:none;align-items:center;justify-content:center;z-index:99;font:700 22px var(--head);text-align:center;padding:20px}
+.sealed-card h3{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.chk{display:flex;gap:10px;align-items:center;margin:10px 0;font-size:15px;font-weight:500;color:var(--ink)}
+.chk input{width:22px;height:22px;accent-color:var(--tape)}
+ul.todo{padding-left:18px;margin:6px 0;font-size:14px}
+</style>
+</head>
+<body>
+<header>
+  <div><h1>MD30 Packaging Report</h1><small>Atlas Warehouse Orders - báo cáo đóng gói</small></div>
+  <div id="saved">Đã lưu</div>
+</header>
+<main id="app"></main>
+<nav class="tabs" id="tabs"></nav>
+<div id="busy"><div id="busyMsg">Đang tạo file...</div></div>
+
+<script>
+"use strict";
+/* ============ DATA ============ */
+const STEPS={
+ seat:["Step 1 - Components laid out (non-woven covers removed)","Step 2 - Seat base placed in carton","Step 3 - Backrest frame placed, orientation correct","Step 4 - Empty carton placed under backrest cushion","Step 5 - Backrest cushion placed on support carton","Step 6 - Carton closed and sealed, label applied"],
+ corner1:["Step 1 - Components laid out (non-woven covers removed)","Step 2 - Seat base placed in carton","Step 3 - Small backrest frame placed, orientation correct","Step 4 - Empty carton placed under back cushion","Step 5 - Seat cushion + small back cushion packed","Step 6 - Carton closed and sealed, label applied"],
+ corner2:["Step 1 - Components laid out (non-woven covers removed)","Step 2 - New larger outer carton (record size)","Step 3 - Tall backrest placed in carton","Step 4 - Long back cushion + pillow packed","Step 5 - Closed carton: flat, no bulging (straightedge)","Step 6 - Carton sealed, label applied"],
+ ott:["Step 1 - Components laid out (non-woven covers removed)","Step 2 - Legs and bolts packed (KD - leg only)","Step 3 - Ottoman body placed in carton","Step 4 - Pack-out check before closing","Step 5 - Carton closed, before taping","Step 6 - Carton sealed, label applied"],
+ arm:["Step 1 - Components laid out (arm pair + 2 pillows)","Step 2 - First arm placed in carton","Step 3 - Second arm placed in carton","Step 4 - Two pillows 18\"x18\" packed","Step 5 - Carton closed, before taping","Step 6 - Carton sealed, label applied"]
+};
+const KEYREQ={
+ seat:"Backrest frame orientation correct; empty carton under backrest cushion for support.",
+ corner1:"Backrest frame orientation correct; empty carton under back cushion for support.",
+ corner2:"Larger outer carton so packed box is completely flat, no bulging.",
+ ott:"Actual bulk goods; step photos match captions; sealed-carton photos with tape + level.",
+ arm:"Actual bulk goods; step photos match captions; sealed-carton photos with tape + level."
+};
+const BASE=[
+ {id:"MD301SEATBACK28",short:"Seat 28",name:"Atlas Seat and Back 28\"",upc:"753793111483",ctn:[37.6,29.1,23.2],gw:25.65,nw:23.5,cbm:0.416,contents:"1 seat and back / 1 box",kind:"seat",video:true},
+ {id:"MD301SEATBACK34",short:"Seat 34",name:"Atlas Seat and Back 34\"",upc:"753793111490",ctn:[37.6,35.4,23.2],gw:27.6,nw:25,cbm:0.506,contents:"1 seat and back / 1 box",kind:"seat",video:true},
+ {id:"MD302CNR-1",short:"Corner 1",name:"Atlas Corner - Carton 1",upc:"753793111513",ctn:[34.5,28.0,23.5],gw:20.9,nw:17.4,cbm:0.372,contents:"Small backrest + small back cushion + seat cushion + seat base",kind:"corner1",video:true},
+ {id:"MD302CNR-2",short:"Corner 2",name:"Atlas Corner - Carton 2",upc:"753793111520",ctn:[34.5,12.6,25.6],gw:11.6,nw:9.1,cbm:0.182,contents:"Tall backrest + long back cushion + pillow 18\"x18\"",kind:"corner2",video:false},
+ {id:"MD303OTT28",short:"Ottoman 28",name:"Atlas 29 Storage Ottoman",upc:"753793111568",ctn:[29.1,29.1,18.5],gw:14.36,nw:12.55,cbm:0.257,contents:"1 ottoman / 1 box (KD - leg only)",kind:"ott",video:false},
+ {id:"MD303OTT34",short:"Ottoman 34",name:"Atlas 35 Storage Ottoman",upc:"753793111575",ctn:[35.4,35.4,18.5],gw:18,nw:15.5,cbm:0.380,contents:"1 ottoman / 1 box (KD - leg only)",kind:"ott",video:false},
+ {id:"MD3010TRKARMPR",short:"Track Arm",name:"Atlas 10\" Track Arm Pair w/ Pillows",upc:"753793111469",ctn:[37.6,25.6,21.5],gw:25.36,nw:23.15,cbm:0.339,contents:"1 pair arms + 2 pillows 18\"x18\" / 1 box",kind:"arm",video:false},
+ {id:"MD3011ENVARMPR",short:"Envelope Arm",name:"Atlas 8\" Envelope Arm Pair w/ Pillows",upc:"753793111476",ctn:[37.6,26.4,17.5],gw:28.5,nw:25,cbm:0.285,contents:"1 pair arms + 2 pillows 18\"x18\" / 1 box",kind:"arm",video:false}
+];
+const today=()=>new Date().toISOString().slice(0,10);
+function makeDefault(){
+  return {v:1,
+    info:{title:"MD30 Atlas - Comprehensive Packaging Report",customer:"Atlas Warehouse Orders",client:"Matthew",maker:"VHO (Van Hao), Binh Duong",po:"",lot:"",prodDate:"",preparedBy:"Hai Bui, QC Manager",reportDate:today()},
+    tol:0, unit:"in", stamp:true, share:true,
+    models:BASE.map(b=>({...b,ctn:[...b.ctn],sheetCtn:[...b.ctn],sheetGw:b.gw,sheetNw:b.nw,sheetCbm:b.cbm,note:"",
+      steps:STEPS[b.kind].map(c=>({cap:c,ph:null})),
+      sealed:{L:null,W:null,H:null,lv:null,mL:"",mW:"",mH:"",mGW:"",lvOk:"",res:""}})),
+    videos:["MD301SEATBACK28","MD301SEATBACK34","MD302CNR-1"].map(id=>({id,file:`MD30_${id}_360.mp4`,link:"",dur:"",by:""})),
+    conclusion:"",reviewed:"",approved:""};
+}
+let S=null;
+const ui={tab:"info",m:0};
+
+/* ============ STORAGE (IndexedDB) ============ */
+const DBP=()=>new Promise((res,rej)=>{const r=indexedDB.open("md30-report",1);r.onupgradeneeded=()=>r.result.createObjectStore("kv");r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)});
+async function idbGet(k){const db=await DBP();return new Promise((res,rej)=>{const q=db.transaction("kv").objectStore("kv").get(k);q.onsuccess=()=>res(q.result);q.onerror=()=>rej(q.error)})}
+async function idbSet(k,v){const db=await DBP();return new Promise((res,rej)=>{const t=db.transaction("kv","readwrite");t.objectStore("kv").put(v,k);t.oncomplete=()=>res();t.onerror=()=>rej(t.error)})}
+let saveT=null;
+function dirty(){const el=document.getElementById("saved");el.textContent="Đang lưu...";el.className="dirty";clearTimeout(saveT);saveT=setTimeout(async()=>{try{await idbSet("state",S);el.textContent="Đã lưu";el.className=""}catch(e){el.textContent="Lỗi lưu!";el.className="dirty"}},500)}
+
+/* ============ HELPERS ============ */
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+function getP(path){return path.split(".").reduce((o,k)=>o==null?o:o[k],S)}
+function setP(path,val){const k=path.split(".");const last=k.pop();const o=k.reduce((o,x)=>o[x],S);o[last]=val}
+const inch2cm=v=>Math.round(v*2.54*10)/10;
+const cbmOf=c=>Math.round(c[0]*c[1]*c[2]*1.6387064e-5*1000)/1000;
+const dimIn=m=>`${m.ctn[0]} x ${m.ctn[1]} x ${m.ctn[2]} in`;
+const dimCm=m=>`${inch2cm(m.ctn[0])} x ${inch2cm(m.ctn[1])} x ${inch2cm(m.ctn[2])} cm`;
+const num=v=>{const n=parseFloat(String(v).replace(",","."));return isFinite(n)?n:null};
+function stepCount(m){return m.steps.filter(s=>s.ph).length}
+function sealedCount(m){return ["L","W","H","lv"].filter(k=>m.sealed[k]).length}
+function evalSealed(m){
+  const s=m.sealed,u=S.unit==="cm"?1/2.54:1;
+  const meas=[num(s.mL),num(s.mW),num(s.mH)];
+  if(meas.some(v=>v==null))return{res:s.res||"",deltas:null,auto:""};
+  const mi=meas.map(v=>v*u).sort((a,b)=>b-a),sp=[...m.ctn].sort((a,b)=>b-a);
+  const deltas=mi.map((v,i)=>Math.round((v-sp[i])*100)/100);
+  let auto="";
+  if(S.tol>0)auto=deltas.every(d=>Math.abs(d)<=S.tol)?"Pass":"Fail";
+  return{res:s.res||auto,deltas,auto};
+}
+function busy(msg){const b=$("#busy");$("#busyMsg").textContent=msg||"Đang xử lý...";b.style.display=msg?"flex":"none"}
+const tick=()=>new Promise(r=>setTimeout(r,60));
+
+/* ============ PHOTO ============ */
+async function loadBitmap(file){
+  try{return await createImageBitmap(file,{imageOrientation:"from-image"})}catch(e){}
+  const url=URL.createObjectURL(file);const img=new Image();img.src=url;await img.decode();URL.revokeObjectURL(url);return img;
+}
+async function fileToPhoto(file){
+  const bmp=await loadBitmap(file);
+  const w0=bmp.width||bmp.naturalWidth,h0=bmp.height||bmp.naturalHeight,max=1400,sc=Math.min(1,max/Math.max(w0,h0));
+  const w=Math.round(w0*sc),h=Math.round(h0*sc);
+  const c=document.createElement("canvas");c.width=w;c.height=h;const x=c.getContext("2d");x.drawImage(bmp,0,0,w,h);
+  if(S.stamp){
+    const d=new Date(file.lastModified||Date.now()),p=n=>String(n).padStart(2,"0");
+    const t=`${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`;
+    const fs=Math.max(14,Math.round(h*0.028));x.font=`600 ${fs}px Arial,sans-serif`;
+    const tw=x.measureText(t).width;x.fillStyle="rgba(0,0,0,.55)";x.fillRect(0,h-fs*1.8,tw+fs*1.2,fs*1.8);
+    x.fillStyle="#fff";x.textBaseline="middle";x.fillText(t,fs*0.6,h-fs*0.9);
+  }
+  return {d:c.toDataURL("image/jpeg",0.78),w,h};
+}
+
+/* ============ RENDER ============ */
+const TABS=[["info","Thông tin"],["pack","Đóng gói"],["sealed","Thùng dán"],["video","Video, ký"],["export","Xuất file"]];
+function renderTabs(){$("#tabs").innerHTML=TABS.map(([k,l])=>`<button data-tab="${k}" class="${ui.tab===k?"on":""}">${l}</button>`).join("")}
+function slot(path,label,tag){
+  const p=getP(path);
+  return `<div class="slot ${p?"has":""}" data-photo="${path}" role="button" tabindex="0" aria-label="${esc(label)}">${p?`<img src="${p.d}" alt="${esc(label)}">${tag?`<span class="tag">${esc(tag)}</span>`:""}<button class="x" data-del aria-label="Xóa ảnh">&times;</button>`:`<span class="plus">+</span><span>${esc(label)}</span>`}<input type="file" accept="image/*" hidden></div>`;
+}
+function field(path,label,type="text",extra=""){return `<label>${label}</label><input type="${type}" data-path="${path}" value="${esc(getP(path))}" ${extra}>`}
+
+function renderInfo(){
+  const i=S.info;
+  return `<section class="card"><h2>Thông tin báo cáo</h2>
+  ${field("info.title","Tên báo cáo")}
+  <div class="grid2"><div>${field("info.customer","Customer")}</div><div>${field("info.client","Client")}</div></div>
+  ${field("info.maker","Maker / nhà máy")}
+  <div class="grid2"><div>${field("info.po","PO no.")}</div><div>${field("info.lot","Lot / batch")}</div></div>
+  <div class="grid2"><div>${field("info.prodDate","Ngày sản xuất","date")}</div><div>${field("info.reportDate","Ngày báo cáo","date")}</div></div>
+  ${field("info.preparedBy","Người lập báo cáo")}
+  <p class="hint">PO, lot và ngày sản xuất sẽ hiện trên từng trang model để chứng minh đây là hàng bulk mới.</p></section>
+  <section class="card"><h3>Cài đặt ảnh</h3>
+  <label class="chk"><input type="checkbox" data-path="stamp" ${S.stamp?"checked":""}> Đóng dấu ngày giờ lên ảnh mới (lấy từ giờ chụp của file)</label>
+  <p class="hint">Ảnh được thu nhỏ còn tối đa 1400 px để file PPT/PDF không quá nặng.</p></section>`;
+}
+
+function chips(){return `<div class="chips">${S.models.map((m,i)=>`<button class="chip ${ui.m===i?"on":""}" data-m="${i}"><b>${esc(m.short)}</b><span>${stepCount(m)}/6 ảnh</span><i style="width:${stepCount(m)/6*100}%"></i></button>`).join("")}</div>`}
+
+function renderPack(){
+  const m=S.models[ui.m],p=`models.${ui.m}`;
+  const changed=m.ctn.some((v,i)=>v!==m.sheetCtn[i]);
+  return chips()+`<section class="card"><h2>${esc(m.id)}</h2><div class="hint">${esc(m.name)}</div>
+  <table class="spec">
+   <tr><td>UPC</td><td>${esc(m.upc)}</td></tr>
+   <tr><td>Nội dung</td><td>${esc(m.contents)}</td></tr>
+   <tr><td>Carton (in) L x W x H</td><td><div class="row">${[0,1,2].map(k=>`<input type="number" inputmode="decimal" step="0.1" data-path="${p}.ctn.${k}" data-num data-recalc="${ui.m}" value="${m.ctn[k]}" aria-label="Carton ${["L","W","H"][k]}">`).join("")}</div>
+     <div class="hint">${esc(dimCm(m))}  -  ${m.cbm} m3${changed?` <span class="badge warn">đã đổi so với tech sheet ${m.sheetCtn.join(" x ")}</span>`:""}</div></td></tr>
+   <tr><td>GW / NW (kg)</td><td><div class="row"><input type="number" inputmode="decimal" step="0.01" data-path="${p}.gw" data-num value="${m.gw}" aria-label="Gross weight"><input type="number" inputmode="decimal" step="0.01" data-path="${p}.nw" data-num value="${m.nw}" aria-label="Net weight"></div></td></tr>
+  </table>
+  <div class="req"><b>Yêu cầu chính:</b> ${esc(KEYREQ[m.kind])}</div>
+  ${m.video?`<span class="badge ok">Cần quay video 360</span>`:`<span class="badge">Không cần video 360</span>`}
+  <div class="photos">${m.steps.map((s,k)=>`<div class="ph">${slot(`${p}.steps.${k}.ph`,"Chụp / chọn ảnh","Photo "+(k+1))}<div class="cap"><input type="text" data-path="${p}.steps.${k}.cap" value="${esc(s.cap)}" aria-label="Caption ${k+1}"></div></div>`).join("")}</div>
+  <label>Ghi chú (không in ra báo cáo)</label><textarea data-path="${p}.note">${esc(m.note)}</textarea>
+  <div class="nav2"><button class="btn" data-go="-1" ${ui.m===0?"disabled":""}>Model trước</button><button class="btn pri" data-go="1" ${ui.m===S.models.length-1?"disabled":""}>Model sau</button></div></section>`;
+}
+
+function renderSealed(){
+  return `<section class="card"><h2>Ảnh thùng đã dán</h2>
+  <p class="hint">Mỗi thùng: 3 ảnh thước cuộn (dài, rộng, cao) và 1 ảnh thước thủy đặt trên mặt thùng.</p>
+  <div class="row"><div><label>Đơn vị số đo</label><select data-path="unit" data-rerender><option value="in" ${S.unit==="in"?"selected":""}>inch</option><option value="cm" ${S.unit==="cm"?"selected":""}>cm</option></select></div>
+  <div><label>Dung sai (inch, 0 = tự đánh giá tắt)</label><input type="number" inputmode="decimal" step="0.1" min="0" data-path="tol" data-num data-rerender value="${S.tol}"></div></div>
+  <p class="hint">Dung sai chưa có trong tech sheet. Hãy thống nhất với khách rồi nhập, hoặc để 0 và chọn Pass/Fail tay.</p></section>`+
+  S.models.map((m,i)=>{
+    const p=`models.${i}.sealed`,e=evalSealed(m),n=sealedCount(m);
+    const dl=e.deltas?`Chênh lệch so với spec (đã sắp xếp dài-rộng-cao, inch): ${e.deltas.map(d=>(d>0?"+":"")+d).join(" / ")}`:"Nhập đủ 3 số đo để xem chênh lệch.";
+    return `<section class="card sealed-card"><h3><span>${esc(m.id)}</span><span class="badge ${n===4?"ok":""}">${n}/4 ảnh</span></h3>
+    <div class="hint">Spec: ${esc(dimIn(m))}</div>
+    <div class="photos">${slot(p+".L","Thước: chiều dài","Length")}${slot(p+".W","Thước: chiều rộng","Width")}${slot(p+".H","Thước: chiều cao","Height")}${slot(p+".lv","Thước thủy trên mặt thùng","Level")}</div>
+    <div class="row">${["mL","mW","mH"].map((k,j)=>`<div><label>${["Dài","Rộng","Cao"][j]} (${S.unit})</label><input type="text" inputmode="decimal" data-path="${p}.${k}" data-rerender-lazy value="${esc(m.sealed[k])}"></div>`).join("")}<div><label>GW (kg)</label><input type="text" inputmode="decimal" data-path="${p}.mGW" value="${esc(m.sealed.mGW)}"></div></div>
+    <div class="row"><div><label>Bọt thủy ở giữa</label><select data-path="${p}.lvOk"><option value="">-</option><option ${m.sealed.lvOk==="Yes"?"selected":""} value="Yes">Yes</option><option ${m.sealed.lvOk==="No"?"selected":""} value="No">No</option></select></div>
+    <div><label>Kết quả</label><select data-path="${p}.res" data-rerender><option value="">Tự động${e.auto?` (${e.auto})`:""}</option><option ${m.sealed.res==="Pass"?"selected":""}>Pass</option><option ${m.sealed.res==="Fail"?"selected":""}>Fail</option></select></div></div>
+    <div class="delta">${dl} ${e.res?`<span class="badge ${e.res==="Pass"?"ok":"bad"}">${e.res}</span>`:""}</div></section>`}).join("");
+}
+
+function renderVideo(){
+  return `<section class="card"><h2>Video 360 độ</h2><p class="hint">Seat 28", Seat 34" và Corner 1. Video gửi riêng (file hoặc link), không nhúng vào PPT/PDF. Link ghi ở đây sẽ in vào báo cáo.</p>
+  ${S.videos.map((v,i)=>`<h3 style="margin-top:14px">${esc(v.id)}</h3>${field(`videos.${i}.file`,"Tên file")}${field(`videos.${i}.link`,"Link / vị trí lưu")}<div class="grid2"><div>${field(`videos.${i}.dur`,"Thời lượng")}</div><div>${field(`videos.${i}.by`,"Người quay / ngày")}</div></div>`).join("")}</section>
+  <section class="card"><h2>Kết luận và ký</h2><label>Kết luận (tiếng Anh, in trên trang cuối)</label><textarea data-path="conclusion">${esc(S.conclusion)}</textarea>
+  <div class="grid2"><div>${field("reviewed","Reviewed by")}</div><div>${field("approved","Approved by")}</div></div></section>`;
+}
+
+function progress(){
+  const stepsTot=S.models.length*6,stepsDone=S.models.reduce((a,m)=>a+stepCount(m),0);
+  const sealTot=S.models.length*4,sealDone=S.models.reduce((a,m)=>a+sealedCount(m),0);
+  const vidDone=S.videos.filter(v=>v.link.trim()).length;
+  return {stepsTot,stepsDone,sealTot,sealDone,vidDone,vidTot:S.videos.length};
+}
+function renderExport(){
+  const g=progress(),pc=Math.round((g.stepsDone+g.sealDone)/(g.stepsTot+g.sealTot)*100);
+  const c2=S.models[3],c2chg=c2.ctn.some((v,i)=>v!==c2.sheetCtn[i]);
+  const todo=[];
+  if(!S.info.po&&!S.info.lot)todo.push("Chưa nhập PO / lot");
+  if(!S.info.prodDate)todo.push("Chưa nhập ngày sản xuất");
+  if(g.stepsDone<g.stepsTot)todo.push(`Ảnh từng bước: ${g.stepsDone}/${g.stepsTot}`);
+  if(g.sealDone<g.sealTot)todo.push(`Ảnh thùng đã dán: ${g.sealDone}/${g.sealTot}`);
+  if(!c2chg)todo.push("Corner Box 2 chưa đổi kích thước carton (khách yêu cầu thùng ngoài lớn hơn)");
+  if(g.vidDone<g.vidTot)todo.push(`Link video 360: ${g.vidDone}/${g.vidTot}`);
+  const miss=S.models.filter(m=>["mL","mW","mH"].some(k=>num(m.sealed[k])==null)).length;
+  if(miss)todo.push(`Chưa nhập số đo thực: ${miss}/8 thùng`);
+  return `<section class="card"><h2>Tiến độ ${pc}%</h2><div class="bar"><i style="width:${pc}%"></i></div>
+  ${todo.length?`<ul class="todo">${todo.map(t=>`<li>${esc(t)}</li>`).join("")}</ul>`:`<span class="badge ok">Đủ dữ liệu</span>`}
+  <p class="hint">Bạn vẫn xuất được khi chưa đủ; ô thiếu sẽ ghi "No photo" trong file.</p></section>
+  <section class="card"><h2>Xuất báo cáo</h2>
+  <label class="chk"><input type="checkbox" data-path="share" ${S.share?"checked":""}> Dùng menu Chia sẻ của điện thoại (iPhone: chọn "Lưu vào Tệp")</label>
+  <div class="nav2"><button class="btn pri" id="expPPT">Tải PPTX</button><button class="btn dark" id="expPDF">Tải PDF</button></div>
+  <p class="hint">PDF dùng font chuẩn nên bỏ dấu tiếng Việt trong ô bạn nhập. Báo cáo viết bằng tiếng Anh cho khách.</p></section>
+  <section class="card"><h3>Sao lưu</h3><p class="hint">Dữ liệu và ảnh tự lưu trong trình duyệt của máy này. Nên sao lưu file JSON trước khi xóa lịch sử trình duyệt hoặc đổi máy.</p>
+  <div class="nav2"><button class="btn sm" id="bkSave">Sao lưu JSON</button><button class="btn sm" id="bkLoad">Khôi phục</button><button class="btn sm danger" id="reset">Xóa tất cả</button></div>
+  <input type="file" id="bkFile" accept="application/json" hidden></section>`;
+}
+
+function render(keepScroll){
+  const y=window.scrollY;renderTabs();
+  const v={info:renderInfo,pack:renderPack,sealed:renderSealed,video:renderVideo,export:renderExport}[ui.tab]();
+  $("#app").innerHTML=v;
+  window.scrollTo(0,keepScroll?y:0);
+}
+
+/* ============ EVENTS ============ */
+document.addEventListener("click",async e=>{
+  const t=e.target;
+  const tab=t.closest("[data-tab]");if(tab){ui.tab=tab.dataset.tab;render();return}
+  const ch=t.closest("[data-m]");if(ch){ui.m=+ch.dataset.m;render();return}
+  const go=t.closest("[data-go]");if(go){ui.m+=+go.dataset.go;render();return}
+  const del=t.closest("[data-del]");
+  if(del){e.stopPropagation();const sl=del.closest("[data-photo]");if(confirm("Xóa ảnh này?")){setP(sl.dataset.photo,null);dirty();render(true)}return}
+  const sl=t.closest("[data-photo]");if(sl){sl.querySelector("input[type=file]").click();return}
+  if(t.id==="expPPT")return doExport("pptx");
+  if(t.id==="expPDF")return doExport("pdf");
+  if(t.id==="bkSave")return backupSave();
+  if(t.id==="bkLoad")return $("#bkFile").click();
+  if(t.id==="reset"){if(confirm("Xóa toàn bộ dữ liệu và ảnh trên máy này? Không thể khôi phục.")){S=makeDefault();await idbSet("state",S);ui.m=0;render()}}
+});
+document.addEventListener("keydown",e=>{if((e.key==="Enter"||e.key===" ")&&e.target.matches&&e.target.matches("[data-photo]")){e.preventDefault();e.target.querySelector("input[type=file]").click()}});
+document.addEventListener("change",async e=>{
+  const t=e.target;
+  if(t.matches(".slot input[type=file]")){
+    const f=t.files&&t.files[0];if(!f)return;
+    const path=t.closest("[data-photo]").dataset.photo;
+    try{busy("Đang xử lý ảnh...");await tick();setP(path,await fileToPhoto(f));dirty()}catch(err){alert("Không đọc được ảnh: "+err.message)}finally{busy()}
+    render(true);return;
+  }
+  if(t.id==="bkFile"){const f=t.files[0];if(f)backupLoad(f);return}
+  if(t.dataset&&t.dataset.path){
+    applyField(t);
+    if(t.dataset.recalc!==undefined){const m=S.models[+t.dataset.recalc];m.cbm=cbmOf(m.ctn);dirty();render(true)}
+    else if(t.hasAttribute("data-rerender")||t.hasAttribute("data-rerender-lazy")){dirty();render(true)}
+  }
+});
+document.addEventListener("input",e=>{const t=e.target;if(t.dataset&&t.dataset.path&&t.type!=="checkbox"&&t.tagName!=="SELECT")applyField(t)});
+function applyField(t){
+  let v=t.type==="checkbox"?t.checked:t.value;
+  if(t.hasAttribute("data-num")){const n=num(v);v=n==null?0:n}
+  setP(t.dataset.path,v);dirty();
+}
+
+/* ============ BACKUP ============ */
+function backupSave(){
+  const blob=new Blob([JSON.stringify(S)],{type:"application/json"});
+  deliver(blob,`MD30_backup_${today()}.json`);
+}
+async function backupLoad(f){
+  try{const j=JSON.parse(await f.text());if(!j.models||!j.info)throw new Error("File không đúng định dạng");S=j;await idbSet("state",S);render();alert("Đã khôi phục.")}catch(e){alert("Lỗi khôi phục: "+e.message)}
+}
+async function deliver(blob,name){
+  const file=new File([blob],name,{type:blob.type});
+  if(S.share&&navigator.canShare&&navigator.canShare({files:[file]})){
+    try{await navigator.share({files:[file],title:name});return}catch(e){if(e.name==="AbortError")return}
+  }
+  const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();
+  setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},5000);
+}
+
+/* ============ REPORT MODEL (shared by PPTX and PDF) ============ */
+const INK="1F3A4D",TEAL="0F766E",AMB="B45309",GREY="6B7280",LINE="D1D5DB",YEL="FEF3C7",LGREY="F1F3F5";
+const R={
+  rect:(x,y,w,h,o={})=>({t:"rect",x,y,w,h,...o}),
+  text:(x,y,w,h,paras,o={})=>({t:"text",x,y,w,h,paras:typeof paras==="string"?[{t:paras}]:paras,...o}),
+  img:(ph,x,y,w,h)=>({t:"img",ph,x,y,w,h}),
+  table:(x,y,colW,rowH,rows,o={})=>({t:"table",x,y,colW,rowH,rows,...o})
+};
+const H=(t,o={})=>({text:t,bold:true,color:"FFFFFF",fill:INK,align:"center",...o});
+const C=(t,o={})=>({text:String(t??""),...o});
+const title=t=>R.text(0.5,0.3,12.3,0.75,[{t,s:26,b:true,c:INK}],{valign:"middle"});
+function photoBox(ph,x,y,w,h,label){
+  const els=[];
+  if(ph){els.push(R.rect(x,y,w,h,{fill:LGREY}),R.img(ph,x,y,w,h))}
+  else els.push(R.rect(x,y,w,h,{fill:LGREY,line:GREY,dash:true}),R.text(x,y,w,h,[{t:"No photo",s:13,c:GREY,b:true}],{align:"center",valign:"middle"}));
+  if(label)els.push(R.rect(x+0.06,y+0.06,Math.max(0.7,label.length*0.085+0.2),0.26,{fill:INK}),R.text(x+0.06,y+0.06,Math.max(0.7,label.length*0.085+0.2),0.26,[{t:label,s:10,c:"FFFFFF",b:true}],{align:"center",valign:"middle"}));
+  return els;
+}
+function buildPages(){
+  const I=S.info,M=S.models,P=[];
+  const add=(els,o={})=>P.push({els,...o});
+  const g=progress();
+  // 1 cover
+  add([R.text(0.8,2.2,11.5,1.4,[{t:I.title,s:38,b:true,c:"FFFFFF"}],{valign:"top"}),
+    R.text(0.8,3.8,11.5,1.6,[
+      {t:"Newly produced bulk goods  |  8 cartons / 6 items",s:18,c:"E5E7EB"},
+      {t:`Customer: ${I.customer}   Client: ${I.client}   Maker: ${I.maker}`,s:18,c:"E5E7EB"},
+      {t:`PO: ${I.po||"-"}   Lot: ${I.lot||"-"}   Production date: ${I.prodDate||"-"}`,s:18,c:"E5E7EB"},
+      {t:`Prepared by: ${I.preparedBy}   Report date: ${I.reportDate}`,s:18,c:"E5E7EB"}],{valign:"top"})],{cover:true});
+  // 2 requirements
+  const st=ids=>{const ms=M.filter(m=>ids.includes(m.id));const d=ms.reduce((a,m)=>a+stepCount(m),0),t=ms.length*6;return {d,t}};
+  const stat=(d,t)=>d>=t?{text:"Done",bold:true,color:"15803D",align:"center"}:{text:`Open ${d}/${t}`,bold:true,color:AMB,align:"center"};
+  const a=st(["MD301SEATBACK28","MD301SEATBACK34","MD302CNR-1"]),b=st(["MD302CNR-2"]),c2=M[3],c2chg=c2.ctn.some((v,i)=>v!==c2.sheetCtn[i]);
+  const vids=S.videos.filter(v=>v.link.trim()).length;
+  add([title("Customer requirements and how this report answers them"),
+   R.table(0.5,1.3,[0.5,2.9,4.9,3.1,0.93],[0.4,0.85,0.85,1.0,0.75,0.6],[
+    [H("#"),H("Item"),H("Requirement"),H("Where covered"),H("Status")],
+    [C("1",{align:"center"}),C("Seat Box (28\" & 34\") + Corner Box 1",{bold:true}),C("Backrest frame orientation correct; empty carton under backrest cushion for support"),C("Pages 6-8 (step photos)"),stat(a.d,a.t)],
+    [C("2",{align:"center"}),C("Corner Box 2",{bold:true}),C("Larger outer carton; packed box completely flat, no bulging"),C("Pages 4, 9"),c2chg&&b.d>=b.t?stat(1,1):{text:c2chg?`Open ${b.d}/${b.t}`:"Open (size not changed)",bold:true,color:AMB,align:"center"}],
+    [C("3",{align:"center"}),C("360 videos + step-by-step photos",{bold:true}),C("Videos: Seat 28\", Seat 34\", Corner 1. Step photos for all 8 models, non-woven covers removed, photos match descriptions"),C("Pages 6-14"),stat(g.stepsDone+vids,g.stepsTot+3)],
+    [C("4",{align:"center"}),C("Sealed carton photos (all 8)",{bold:true}),C("Tape measure showing L, W, H; spirit level on top of carton"),C("Pages 15-19"),stat(g.sealDone,g.sealTot)],
+    [C("-",{align:"center"}),C("Goods used",{bold:true}),C("Actual newly produced bulk goods, no old images"),C(`PO ${I.po||"-"} / Lot ${I.lot||"-"}`),C(I.prodDate?"Recorded":"Open",{bold:true,color:I.prodDate?"15803D":AMB,align:"center"})]
+   ],{size:11}),
+   R.text(0.5,6.5,12.3,0.35,[{t:"Status counts photos and videos attached in this report.",s:12,c:GREY,i:true}])]);
+  // 3 spec
+  add([title("Carton specification (tech sheets 2026-09-08)"),
+   R.table(0.5,1.25,[2.2,3.4,2.0,2.2,1.6,0.93],0.5,[
+    [H("Item #"),H("Description"),H("Carton L x W x H (in)"),H("Carton (cm)"),H("GW / NW (kg)"),H("CBM")],
+    ...M.map(m=>[C(m.id,{bold:true}),C(m.name),C(dimIn(m).replace(" in",""),{align:"center"}),C(dimCm(m).replace(" cm",""),{align:"center"}),C(`${m.gw} / ${m.nw}`,{align:"center"}),C(m.cbm.toFixed(3),{align:"center"})])
+   ],{size:10}),
+   R.text(0.5,6.1,12.3,0.7,[{t:"All cartons: 5-ply, 275 lb bursting strength, A4 color label (Linon WH). L is the longest side. Values shown are the current values entered in this report (see Corner Box 2 change record where changed).",s:12,c:GREY}])]);
+  // 4 corner 2 change
+  add([title("Corner Box 2 - carton size change record"),
+   R.table(0.5,1.3,[2.4,2.5,2.5],0.55,[
+    [H(""),H("Tech sheet"),H("This report")],
+    [C("Carton L x W x H (in)",{bold:true}),C(c2.sheetCtn.join(" x ")),C(c2.ctn.join(" x "),{fill:c2chg?"DCFCE7":YEL})],
+    [C("Carton L x W x H (cm)",{bold:true}),C(c2.sheetCtn.map(inch2cm).join(" x ")),C(c2.ctn.map(inch2cm).join(" x "),{fill:c2chg?"DCFCE7":YEL})],
+    [C("Gross / net weight (kg)",{bold:true}),C(`${c2.sheetGw} / ${c2.sheetNw}`),C(`${c2.gw} / ${c2.nw}`,{fill:c2chg?"DCFCE7":YEL})],
+    [C("CBM per carton",{bold:true}),C(String(c2.sheetCbm)),C(c2.cbm.toFixed(3),{fill:c2chg?"DCFCE7":YEL})]
+   ],{size:11}),
+   R.text(8.3,1.3,4.5,4.6,[
+    {t:"Why",s:16,b:true,c:INK},{t:"Customer requires the packed box completely flat with no bulging.",s:13},
+    {t:"Follow-up items",s:16,b:true,c:INK},
+    {t:"Update tech sheet carton size, weights and CBM",s:13,bullet:true},
+    {t:"Recalculate container loading (sheet shows 183 ctns / 68.08 m3 per 40HC = Box A only)",s:13,bullet:true},
+    {t:"Confirm new size with customer / PD before bulk packing",s:13,bullet:true}],{valign:"top"}),
+   ...photoBox(c2.steps[4].ph,0.5,4.4,7.4,2.4,"Corner 2 flat check")]);
+  // 5 standard
+  const colT=(x,t,items)=>R.text(x,1.3,3.9,5.3,[{t,s:16,b:true,c:INK},...items.map(i=>({t:i,s:13,bullet:true}))],{valign:"top"});
+  add([title("Photo and video standard used in this report"),
+   colT(0.5,"Step-by-step photos",["Actual newly produced bulk goods only, no old images","Non-woven covers removed before each shot","One photo per step; caption matches what is shown","PO, lot and production date recorded on each model page"]),
+   colT(4.7,"Sealed carton photos",["Tape measure showing length, width and height (one photo each)","Spirit level on top of the carton, bubble visible","Measured values entered in the verification table","Photos carry date and time stamp where enabled"]),
+   colT(8.9,"360 degree videos",["Seat 28\", Seat 34\", Corner Box 1","Single continuous rotation around the packed unit","Same goods as the photos","Delivered as separate files or links"])]);
+  // 6-13 models
+  M.forEach((m,i)=>{
+    const els=[title(`${m.id} - ${m.name}`),
+     R.table(0.5,1.3,[1.2,2.8],0.42,[["UPC",m.upc],["Contents",m.contents],["Carton (in)",dimIn(m)],["Carton (cm)",dimCm(m)],["GW / NW",`${m.gw} / ${m.nw} kg`],["CBM",m.cbm.toFixed(3)]].map(r=>[C(r[0],{bold:true,fill:LGREY}),C(r[1])]),{size:11}),
+     R.rect(0.5,4.2,4.0,1.35,{fill:YEL,line:AMB}),
+     R.text(0.6,4.2,3.8,1.35,[{t:"Key requirement",s:12,b:true,c:AMB},{t:KEYREQ[m.kind],s:12}],{valign:"middle"}),
+     R.text(0.5,5.7,4.0,0.35,[{t:m.video?"360 video: required - see page 14":"360 video: not requested",s:12,b:true,c:m.video?TEAL:GREY}]),
+     R.text(0.5,6.1,4.0,0.6,[{t:`PO: ${I.po||"-"}   Lot: ${I.lot||"-"}`,s:12,c:GREY},{t:`Production date: ${I.prodDate||"-"}`,s:12,c:GREY}])];
+    m.steps.forEach((s,k)=>{const cx=4.8+(k%3)*2.73,cy=1.3+Math.floor(k/3)*2.75;els.push(...photoBox(s.ph,cx,cy,2.6,2.0,"Photo "+(k+1)),R.text(cx,cy+2.04,2.6,0.5,[{t:s.cap,s:11}],{valign:"top"}))});
+    add(els);
+  });
+  // 14 video
+  add([title("360 degree videos"),
+   R.table(0.5,1.3,[2.6,3.4,3.3,1.3,1.73],0.6,[
+    [H("Item"),H("File name"),H("Link / location"),H("Duration"),H("Recorded by / date")],
+    ...S.videos.map(v=>[C(v.id,{bold:true}),C(v.file),C(v.link||"-"),C(v.dur||"-"),C(v.by||"-")])],{size:11}),
+   R.text(0.5,4.2,12.3,0.4,[{t:"Videos are delivered as separate files or links; they are not embedded in this report.",s:12,c:GREY,i:true}])]);
+  // 15 verification
+  add([title("Sealed carton verification - spec vs measured"),
+   R.table(0.5,1.25,[2.3,2.3,3.0,1.9,1.7,1.13],0.52,[
+    [H("Item #"),H("Spec L x W x H (in)"),H("Measured L x W x H"),H("GW spec / meas. (kg)"),H("Level bubble centered"),H("Result")],
+    ...M.map(m=>{const s=m.sealed,e=evalSealed(m),has=num(s.mL)!=null&&num(s.mW)!=null&&num(s.mH)!=null;
+      return [C(m.id,{bold:true}),C(dimIn(m).replace(" in",""),{align:"center"}),C(has?`${s.mL} x ${s.mW} x ${s.mH} ${S.unit}`:"-",{align:"center"}),C(`${m.gw} / ${s.mGW||"-"}`,{align:"center"}),C(s.lvOk||"-",{align:"center"}),C(e.res||"-",{align:"center",bold:true,color:e.res==="Pass"?"15803D":e.res==="Fail"?"B91C1C":GREY})]})
+   ],{size:10}),
+   R.text(0.5,6.1,12.3,0.5,[{t:S.tol>0?`Result judged against tolerance of +/- ${S.tol} in on each dimension (dimensions compared longest to shortest).`:"Pass / Fail entered manually; no tolerance defined in the tech sheets.",s:12,c:GREY,i:true}])]);
+  // 16-19 sealed photos (2 cartons per page)
+  for(let p=0;p<4;p++){
+    const els=[title(`Sealed carton photos (${p*2+1}-${p*2+2} of 8)`)];
+    M.slice(p*2,p*2+2).forEach((m,k)=>{
+      const x0=0.5+k*6.2,s=m.sealed,e=evalSealed(m);
+      [["L","Length"],["W","Width"],["H","Height"],["lv","Level"]].forEach(([key,lb],j)=>{
+        els.push(...photoBox(s[key],x0+(j%2)*3.0,1.25+Math.floor(j/2)*2.3,2.9,2.2,lb));
+      });
+      els.push(R.text(x0,5.9,5.9,0.95,[{t:m.id,s:13,b:true,c:INK},{t:`Spec ${dimIn(m)}   |   Measured ${num(s.mL)!=null?`${s.mL} x ${s.mW} x ${s.mH} ${S.unit}`:"-"}`,s:11,c:GREY},{t:`Level bubble centered: ${s.lvOk||"-"}   Result: ${e.res||"-"}`,s:11,c:GREY}],{valign:"top"}));
+    });
+    add(els);
+  }
+  // 20 sign-off
+  add([title("Conclusion and sign-off"),
+   R.text(0.5,1.3,12.3,1.1,[{t:"Conclusion: "+(S.conclusion||"-"),s:14}],{valign:"top"}),
+   R.table(0.5,2.6,[3.5,3.5,3.5,1.83],0.65,[
+    [H("Role"),H("Name"),H("Signature"),H("Date")],
+    [C("Prepared by - QC Manager",{bold:true}),C(I.preparedBy),C(""),C(I.reportDate)],
+    [C("Reviewed by",{bold:true}),C(S.reviewed),C(""),C("")],
+    [C("Approved by",{bold:true}),C(S.approved),C(""),C("")]],{size:12})]);
+  return P;
+}
+
+/* ============ PPTX RENDERER ============ */
+function fit(ph,x,y,w,h){const r=Math.min(w/ph.w,h/ph.h),iw=ph.w*r,ih=ph.h*r;return {x:x+(w-iw)/2,y:y+(h-ih)/2,w:iw,h:ih}}
+async function renderPPTX(pages){
+  const pres=new PptxGenJS();pres.layout="LAYOUT_WIDE";pres.title=S.info.title;pres.author=S.info.preparedBy;
+  pages.forEach((p,n)=>{
+    const s=pres.addSlide();
+    if(p.cover)s.background={color:INK};
+    else{
+      s.addShape(pres.ShapeType.rect,{x:0,y:0,w:13.33,h:0.12,fill:{color:TEAL},line:{color:TEAL,width:0}});
+      s.addShape(pres.ShapeType.line,{x:0.5,y:7.0,w:12.33,h:0,line:{color:LINE,width:0.75}});
+      s.addText(`${S.info.title}  |  ${S.info.customer}`,{x:0.5,y:7.05,w:10,h:0.3,fontSize:10,color:GREY,margin:0});
+      s.addText(String(n+1),{x:12.2,y:7.05,w:0.63,h:0.3,fontSize:10,color:GREY,align:"right",margin:0});
+    }
+    p.els.forEach(e=>{
+      if(e.t==="rect"){
+        const o={x:e.x,y:e.y,w:e.w,h:e.h};
+        o.fill=e.fill?{color:e.fill}:{type:"none"};
+        o.line=e.line?{color:e.line,width:1,dashType:e.dash?"dash":"solid"}:(e.dash?{color:GREY,width:1,dashType:"dash"}:{color:e.fill||"FFFFFF",width:0});
+        s.addShape(pres.ShapeType.rect,o);
+      }else if(e.t==="img"){const f=fit(e.ph,e.x,e.y,e.w,e.h);s.addImage({data:e.ph.d,x:f.x,y:f.y,w:f.w,h:f.h})}
+      else if(e.t==="text"){
+        const runs=e.paras.map((q,i)=>({text:q.t,options:{fontSize:q.s||12,bold:!!q.b,italic:!!q.i,color:q.c||"1B1F24",bullet:q.bullet?true:undefined,breakLine:i<e.paras.length-1,paraSpaceAfter:q.bullet?4:6}}));
+        s.addText(runs,{x:e.x,y:e.y,w:e.w,h:e.h,align:e.align||"left",valign:e.valign||"top",margin:0,fontFace:"Calibri"});
+      }else if(e.t==="table"){
+        const rows=e.rows.map(r=>r.map(c=>{c=typeof c==="string"?{text:c}:c;return {text:c.text,options:{fontSize:e.size||11,bold:!!c.bold,color:c.color||"1B1F24",fill:c.fill?{color:c.fill}:undefined,align:c.align||"left",valign:"middle"}}}));
+        s.addTable(rows,{x:e.x,y:e.y,colW:e.colW,rowH:e.rowH,border:{type:"solid",color:LINE,pt:0.75},fontFace:"Calibri"});
+      }
+    });
+  });
+  return pres.write({outputType:"blob"});
+}
+
+/* ============ PDF RENDERER ============ */
+const safe=s=>String(s??"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/đ/g,"d").replace(/Đ/g,"D").replace(/[^\x20-\x7E\u00A0-\u00FF\u2013\u2014\u2018\u2019\u201C\u201D\u2022]/g,"?");
+const rgb=h=>[parseInt(h.slice(0,2),16),parseInt(h.slice(2,4),16),parseInt(h.slice(4,6),16)];
+function pdfText(doc,x,y,w,h,paras,o={}){
+  const lines=[];
+  paras.forEach(q=>{
+    const size=q.s||12;doc.setFont("helvetica",q.b?"bold":(q.i?"italic":"normal"));doc.setFontSize(size);
+    const ind=q.bullet?0.2:0;
+    doc.splitTextToSize(safe(q.t),w-ind).forEach((ln,k)=>lines.push({ln,size,b:q.b,i:q.i,c:q.c||"1B1F24",ind,bul:q.bullet&&k===0,lh:size*1.22/72,gap:0}));
+    if(lines.length)lines[lines.length-1].gap=0.06;
+  });
+  const tot=lines.reduce((a,l)=>a+l.lh+l.gap,0);
+  let cy=o.valign==="middle"?y+(h-tot)/2:o.valign==="bottom"?y+h-tot:y;
+  lines.forEach(l=>{
+    doc.setFont("helvetica",l.b?"bold":(l.i?"italic":"normal"));doc.setFontSize(l.size);doc.setTextColor(...rgb(l.c));
+    if(l.bul)doc.text("\u2022",x+0.04,cy,{baseline:"top"});
+    if(o.align==="center")doc.text(l.ln,x+w/2,cy,{baseline:"top",align:"center"});
+    else if(o.align==="right")doc.text(l.ln,x+w,cy,{baseline:"top",align:"right"});
+    else doc.text(l.ln,x+l.ind,cy,{baseline:"top"});
+    cy+=l.lh+l.gap;
+  });
+}
+async function renderPDF(pages){
+  const {jsPDF}=window.jspdf;const doc=new jsPDF({orientation:"landscape",unit:"in",format:[13.333,7.5],compress:true});
+  doc.setProperties({title:safe(S.info.title),author:safe(S.info.preparedBy)});
+  pages.forEach((p,n)=>{
+    if(n>0)doc.addPage([13.333,7.5],"landscape");
+    if(p.cover){doc.setFillColor(...rgb(INK));doc.rect(0,0,13.333,7.5,"F")}
+    else{
+      doc.setFillColor(...rgb(TEAL));doc.rect(0,0,13.333,0.12,"F");
+      doc.setDrawColor(...rgb(LINE));doc.setLineWidth(0.01);doc.line(0.5,7.0,12.83,7.0);
+      pdfText(doc,0.5,7.07,10,0.3,[{t:`${S.info.title}  |  ${S.info.customer}`,s:10,c:GREY}]);
+      pdfText(doc,12.2,7.07,0.63,0.3,[{t:String(n+1),s:10,c:GREY}],{align:"right"});
+    }
+    p.els.forEach(e=>{
+      if(e.t==="rect"){
+        doc.setLineWidth(0.014);
+        if(e.dash)doc.setLineDashPattern([0.06,0.05],0);
+        let mode="";
+        if(e.fill){doc.setFillColor(...rgb(e.fill));mode="F"}
+        if(e.line||e.dash){doc.setDrawColor(...rgb(e.line||GREY));mode+="D"}
+        if(mode)doc.rect(e.x,e.y,e.w,e.h,mode);
+        doc.setLineDashPattern([],0);
+      }else if(e.t==="img"){const f=fit(e.ph,e.x,e.y,e.w,e.h);doc.addImage(e.ph.d,"JPEG",f.x,f.y,f.w,f.h,undefined,"FAST")}
+      else if(e.t==="text")pdfText(doc,e.x,e.y,e.w,e.h,e.paras,e);
+      else if(e.t==="table"){
+        let cy=e.y;
+        e.rows.forEach((r,ri)=>{
+          const rh=Array.isArray(e.rowH)?e.rowH[ri]:e.rowH;let cx=e.x;
+          r.forEach((c,ci)=>{
+            c=typeof c==="string"?{text:c}:c;const w=e.colW[ci];
+            if(c.fill){doc.setFillColor(...rgb(c.fill));doc.rect(cx,cy,w,rh,"F")}
+            doc.setDrawColor(...rgb(LINE));doc.setLineWidth(0.01);doc.rect(cx,cy,w,rh,"S");
+            pdfText(doc,cx+0.06,cy+0.03,w-0.12,rh-0.06,[{t:c.text,s:e.size||11,b:c.bold,c:c.color||"1B1F24"}],{valign:"middle",align:c.align==="center"?"center":"left"});
+            cx+=w;
+          });
+          cy+=rh;
+        });
+      }
+    });
+  });
+  return doc.output("blob");
+}
+
+/* ============ EXPORT ============ */
+async function doExport(kind){
+  try{
+    busy(kind==="pptx"?"Đang tạo PPTX... (có thể mất vài chục giây)":"Đang tạo PDF...");await tick();
+    if(kind==="pptx"&&typeof PptxGenJS==="undefined")throw new Error("Chưa tải được thư viện PPTX. Kiểm tra kết nối mạng rồi tải lại trang.");
+    if(kind==="pdf"&&!window.jspdf)throw new Error("Chưa tải được thư viện PDF. Kiểm tra kết nối mạng rồi tải lại trang.");
+    const pages=buildPages();
+    const blob=kind==="pptx"?await renderPPTX(pages):await renderPDF(pages);
+    busy();
+    const nm=`MD30_Atlas_Packaging_Report_${S.info.reportDate||today()}.${kind}`;
+    await deliver(blob,nm);
+  }catch(e){busy();alert("Lỗi khi xuất file: "+e.message)}
+}
+
+/* ============ INIT ============ */
+(async function(){
+  try{S=await idbGet("state")}catch(e){S=null}
+  if(!S||!S.models)S=makeDefault();
+  try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist()}catch(e){}
+  render();
+})();
+</script>
+</body>
+</html>
